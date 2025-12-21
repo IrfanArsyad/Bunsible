@@ -30,7 +30,7 @@ export function LoginPage() {
       <Card className="max-w-md w-full">
         <CardHeader className="text-center">
           <div className="flex justify-center mb-4">
-            <img src="/logo.png" alt="Bunsible" className="h-20 w-20" />
+            <img src="/logo.png" alt="Bunsible" className="h-20" />
           </div>
           <CardTitle className="text-2xl">Bunsible</CardTitle>
           <CardDescription>

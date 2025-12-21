@@ -132,7 +132,7 @@ export function Sidebar() {
     <div className="hidden md:flex md:flex-col md:w-64 bg-sidebar min-h-screen border-r">
       {/* Logo */}
       <div className="flex items-center h-16 px-6 border-b">
-        <img src="/logo.png" alt="Bunsible" className="h-10 w-10 mr-2" />
+        <img src="/logo.png" alt="Bunsible" className="h-10 mr-2" />
         <span className="text-xl font-bold">Bunsible</span>
       </div>
       <SidebarContent />
@@ -156,13 +156,13 @@ export function MobileHeader() {
         <SheetContent side="left" className="w-64 p-0">
           <SheetTitle className="sr-only">Navigation Menu</SheetTitle>
           <div className="flex items-center h-14 px-6 border-b">
-            <img src="/logo.png" alt="Bunsible" className="h-8 w-8 mr-2" />
+            <img src="/logo.png" alt="Bunsible" className="h-8 mr-2" />
             <span className="text-xl font-bold">Bunsible</span>
           </div>
           <SidebarContent onNavigate={() => setOpen(false)} />
         </SheetContent>
       </Sheet>
-      <img src="/logo.png" alt="Bunsible" className="h-8 w-8 mr-2" />
+      <img src="/logo.png" alt="Bunsible" className="h-8 mr-2" />
       <span className="text-lg font-bold">Bunsible</span>
     </div>
   );
