@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="logo.png" alt="Bunsible Logo" width="150" />
+</p>
+
 # Bunsible | Ansible Dashboard
 
 [![en](https://img.shields.io/badge/lang-English-blue.svg)](README.md)

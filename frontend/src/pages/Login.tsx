@@ -29,6 +29,9 @@ export function LoginPage() {
     <div className="min-h-screen flex items-center justify-center bg-muted/50 py-12 px-4 sm:px-6 lg:px-8">
       <Card className="max-w-md w-full">
         <CardHeader className="text-center">
+          <div className="flex justify-center mb-4">
+            <img src="/logo.png" alt="Bunsible" className="h-20 w-20" />
+          </div>
           <CardTitle className="text-2xl">Bunsible</CardTitle>
           <CardDescription>
             Sign in to manage your Ansible automation
