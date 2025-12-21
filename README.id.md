@@ -61,32 +61,53 @@ Dashboard berbasis web untuk mengelola otomasi Ansible. Project ini menyediakan 
 
 ---
 
-## Deploy Cepat
-
-### Deploy Satu Perintah (Docker)
+## Mulai Cepat (1 Perintah!)
 
 ```bash
-# Clone dan jalankan
-git clone <repository-url> && cd ansible-dashboard
+# Clone repository
+git clone <repository-url>
+cd ansible-dashboard
+
+# Jalankan semuanya dengan satu perintah
+./dev.sh
+
+# Atau pakai make
+make dev
+```
+
+Selesai! Script akan otomatis:
+- Cek requirements (Python, Node.js)
+- Buat virtual environment & install dependencies backend
+- Install dependencies frontend
+- Jalankan backend di http://localhost:8000
+- Jalankan frontend di http://localhost:5173
+
+**Login default:** `admin` / `admin123`
+
+### Perintah yang Tersedia
+
+| Perintah | Deskripsi |
+|----------|-----------|
+| `./dev.sh` atau `make dev` | Jalankan backend dan frontend |
+| `./dev.sh stop` atau `make stop` | Hentikan semua service |
+| `./dev.sh restart` atau `make restart` | Restart semua service |
+| `./dev.sh backend` atau `make backend` | Jalankan backend saja |
+| `./dev.sh frontend` atau `make frontend` | Jalankan frontend saja |
+| `./dev.sh status` atau `make status` | Cek status service |
+| `make install` | Install semua dependencies |
+| `make clean` | Hapus venv, node_modules, database |
+
+### Deploy Docker (Production)
+
+```bash
 cp .env.example .env
 docker-compose up -d --build
 
-# Akses di http://localhost
+# Atau pakai make
+make docker-up
 ```
 
-### Deploy Satu Perintah (Manual/Dev)
-
-```bash
-# Terminal 1 - Backend
-cd backend && python -m venv venv && source venv/bin/activate
-pip install -r requirements.txt
-uvicorn app.main:app --reload --port 8000
-
-# Terminal 2 - Frontend
-cd frontend && npm install && npm run dev
-
-# Akses di http://localhost:5173
-```
+Akses di http://localhost (nginx proxy)
 
 ---
 

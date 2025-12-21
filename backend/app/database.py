@@ -24,7 +24,7 @@ def get_db():
 
 def init_db():
     """Initialize database tables and create default admin user"""
-    from app.models import user, inventory, playbook, job, schedule, audit_log, notification  # noqa
+    from app.models import user, inventory, playbook, job, schedule, audit_log, notification, variable  # noqa
     from app.models.user import User, UserRole
     from app.utils.auth import get_password_hash
 

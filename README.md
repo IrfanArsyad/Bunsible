@@ -61,33 +61,53 @@ A comprehensive web-based dashboard for managing Ansible automation. This projec
 
 ---
 
-## Quick Deploy
-
-### One-Command Deploy (Docker)
+## Quick Start (1 Command!)
 
 ```bash
-# Clone and start
-git clone <repository-url> && cd ansible-dashboard
+# Clone the repository
+git clone <repository-url>
+cd ansible-dashboard
+
+# Run everything with one command
+./dev.sh
+
+# Or use make
+make dev
+```
+
+That's it! The script will:
+- Check requirements (Python, Node.js)
+- Create virtual environment & install backend dependencies
+- Install frontend dependencies
+- Start backend on http://localhost:8000
+- Start frontend on http://localhost:5173
+
+**Default login:** `admin` / `admin123`
+
+### Available Commands
+
+| Command | Description |
+|---------|-------------|
+| `./dev.sh` or `make dev` | Start both backend and frontend |
+| `./dev.sh stop` or `make stop` | Stop all services |
+| `./dev.sh restart` or `make restart` | Restart all services |
+| `./dev.sh backend` or `make backend` | Start only backend |
+| `./dev.sh frontend` or `make frontend` | Start only frontend |
+| `./dev.sh status` or `make status` | Check running services |
+| `make install` | Install all dependencies |
+| `make clean` | Remove venv, node_modules, database |
+
+### Docker Deploy (Production)
+
+```bash
 cp .env.example .env
 docker-compose up -d --build
 
-# Access at http://localhost
-# First user registered becomes admin
+# Or use make
+make docker-up
 ```
 
-### One-Command Deploy (Manual/Dev)
-
-```bash
-# Terminal 1 - Backend
-cd backend && python -m venv venv && source venv/bin/activate
-pip install -r requirements.txt
-uvicorn app.main:app --reload --port 8000
-
-# Terminal 2 - Frontend
-cd frontend && npm install && npm run dev
-
-# Access at http://localhost:5173
-```
+Access at http://localhost (nginx proxy)
 
 ---
 
