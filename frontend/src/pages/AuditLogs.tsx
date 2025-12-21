@@ -306,21 +306,21 @@ export function AuditLogsPage() {
                 </div>
                 <div>
                   <label className="text-sm font-medium text-muted-foreground">Action</label>
-                  <p className="text-sm">
+                  <div className="text-sm mt-1">
                     <Badge className={actionColors[selectedLog.action]}>
                       {selectedLog.action}
                     </Badge>
-                  </p>
+                  </div>
                 </div>
                 <div>
                   <label className="text-sm font-medium text-muted-foreground">Status</label>
-                  <p className="text-sm">
+                  <div className="text-sm mt-1">
                     {selectedLog.status === 'success' ? (
                       <Badge variant="secondary">Success</Badge>
                     ) : (
                       <Badge variant="destructive">Failed</Badge>
                     )}
-                  </p>
+                  </div>
                 </div>
                 <div>
                   <label className="text-sm font-medium text-muted-foreground">Resource Type</label>
