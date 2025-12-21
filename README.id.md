@@ -33,6 +33,8 @@ Dashboard berbasis web untuk mengelola otomasi Ansible. Project ini menyediakan 
 - **Manajemen Inventory**: Buat, edit, dan kelola hosts serta groups dengan dukungan variables
 - **Manajemen Playbook**: Buat dan edit playbooks dengan syntax highlighting dan validasi
 - **Template Playbook**: 13 template siap pakai (Node.js, PHP, Nginx, Redis, MySQL, PostgreSQL, Docker, Laravel, dll.) dengan variabel yang dapat dikonfigurasi
+- **Manajemen Variables/Secrets**: Simpan variabel, password, API key, dan SSH key dengan enkripsi Fernet (AES-128)
+- **Host Facts Viewer**: Kumpulkan dan lihat Ansible facts dari host dengan tree view yang dapat dicari
 - **Eksekusi Job**: Jalankan playbooks dengan streaming output real-time via WebSocket
 - **Penjadwalan Job**: Jadwalkan playbooks menggunakan cron expression
 - **Notifikasi Telegram**: Dapatkan notifikasi saat job dimulai, sukses, atau gagal via Telegram Bot
@@ -474,8 +476,8 @@ python3 scripts/benchmark.py
 - [x] Mobile responsive
 - [x] Notifikasi Telegram
 - [x] Template Playbook dengan variabel yang dapat dikonfigurasi
-- [ ] Manajemen Variables/Secrets
-- [ ] Host Facts Viewer
+- [x] Manajemen Variables/Secrets (enkripsi Fernet AES-128)
+- [x] Host Facts Viewer (Ansible setup module)
 - [ ] API Tokens
 - [ ] Multi-tenancy
 

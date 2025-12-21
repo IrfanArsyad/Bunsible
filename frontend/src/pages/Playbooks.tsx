@@ -21,7 +21,7 @@ import {
   DialogFooter,
 } from '@/components/ui';
 import { playbookApi } from '@/services/api';
-import type { PlaybookListItem, PlaybookTemplate, TemplateVariable } from '@/types';
+import type { PlaybookListItem, PlaybookTemplate } from '@/types';
 import { format } from 'date-fns';
 import Editor from '@monaco-editor/react';
 

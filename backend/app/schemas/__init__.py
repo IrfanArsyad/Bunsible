@@ -16,6 +16,13 @@ from app.schemas.notification import (
     TelegramTestRequest,
     TelegramTestResponse,
 )
+from app.schemas.variable import (
+    VariableCreate,
+    VariableUpdate,
+    VariableResponse,
+    VariableListResponse,
+    VariableDecryptedResponse,
+)
 
 __all__ = [
     "UserCreate", "UserUpdate", "UserResponse", "UserLogin", "Token", "TokenData",
@@ -29,4 +36,6 @@ __all__ = [
     "NotificationSettingUpdate", "NotificationSettingResponse",
     "NotificationResponse", "NotificationListResponse",
     "TelegramTestRequest", "TelegramTestResponse",
+    "VariableCreate", "VariableUpdate", "VariableResponse",
+    "VariableListResponse", "VariableDecryptedResponse",
 ]

@@ -72,3 +72,18 @@ class HostGroup(Base):
         back_populates="groups"
     )
     parent = relationship("HostGroup", remote_side=[id], backref="children")
+
+
+class HostFacts(Base):
+    """Cached Ansible facts for a host"""
+    __tablename__ = "host_facts"
+
+    id = Column(Integer, primary_key=True, index=True)
+    host_id = Column(Integer, ForeignKey("hosts.id", ondelete="CASCADE"), nullable=False, unique=True)
+    facts_data = Column(Text)  # JSON string of Ansible facts
+    gathered_at = Column(DateTime(timezone=True))
+    gather_status = Column(String(50), default="never_gathered")  # never_gathered, gathering, success, failed
+    error_message = Column(Text)
+
+    # Relationship
+    host = relationship("Host", backref="facts_record")

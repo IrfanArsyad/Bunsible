@@ -313,3 +313,46 @@ export interface PlaybookTemplatesResponse {
   templates: PlaybookTemplate[];
   categories: string[];
 }
+
+// Variable types
+export type VariableScope = 'global' | 'inventory' | 'playbook';
+export type VariableType = 'plain' | 'secret' | 'ssh_key';
+
+export interface Variable {
+  id: number;
+  name: string;
+  value: string;
+  description?: string;
+  variable_type: VariableType;
+  is_encrypted: boolean;
+  scope: VariableScope;
+  inventory_id?: number;
+  playbook_id?: number;
+  inventory_name?: string;
+  playbook_name?: string;
+  created_at: string;
+  updated_at?: string;
+  created_by?: number;
+}
+
+export interface VariableListResponse {
+  total: number;
+  variables: Variable[];
+}
+
+// Host Facts types
+export interface HostFactsResponse {
+  host_id: number;
+  facts: Record<string, unknown> | null;
+  status: 'never_gathered' | 'gathering' | 'success' | 'failed';
+  gathered_at: string | null;
+  error_message?: string;
+}
+
+export interface HostFactsStatus {
+  host_id: number;
+  hostname: string;
+  status: 'never_gathered' | 'gathering' | 'success' | 'failed';
+  gathered_at: string | null;
+  error_message?: string;
+}

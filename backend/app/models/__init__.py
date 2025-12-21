@@ -1,5 +1,5 @@
 from app.models.user import User
-from app.models.inventory import Inventory, Host, HostGroup
+from app.models.inventory import Inventory, Host, HostGroup, HostFacts
 from app.models.playbook import Playbook
 from app.models.job import Job, JobLog
 from app.models.schedule import Schedule
@@ -11,12 +11,14 @@ from app.models.notification import (
     NotificationEvent,
     NotificationStatus,
 )
+from app.models.variable import Variable, VariableScope, VariableType
 
 __all__ = [
     "User",
     "Inventory",
     "Host",
     "HostGroup",
+    "HostFacts",
     "Playbook",
     "Job",
     "JobLog",
@@ -28,4 +30,7 @@ __all__ = [
     "NotificationType",
     "NotificationEvent",
     "NotificationStatus",
+    "Variable",
+    "VariableScope",
+    "VariableType",
 ]

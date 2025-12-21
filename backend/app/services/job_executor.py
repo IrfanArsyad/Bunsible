@@ -8,6 +8,7 @@ from app.models.job import Job, JobLog, JobStatus
 from app.models.playbook import Playbook
 from app.models.inventory import Inventory
 from app.models.notification import NotificationEvent
+from app.models.variable import Variable, VariableScope
 from app.services.ansible_service import AnsibleService
 from app.utils.file_manager import FileManager
 from app.config import settings
@@ -53,13 +54,19 @@ class JobExecutor:
         job.started_at = datetime.utcnow()
         self.db.commit()
 
-        # Parse extra vars
-        extra_vars = {}
+        # Get merged variables from database (with decryption)
+        merged_vars = self._get_merged_variables(job.playbook_id, job.inventory_id)
+
+        # Parse user-provided extra vars
+        user_extra_vars = {}
         if job.extra_vars:
             try:
-                extra_vars = json.loads(job.extra_vars) if isinstance(job.extra_vars, str) else job.extra_vars
+                user_extra_vars = json.loads(job.extra_vars) if isinstance(job.extra_vars, str) else job.extra_vars
             except json.JSONDecodeError:
                 pass
+
+        # Merge: database vars < user extra vars (user takes precedence)
+        extra_vars = {**merged_vars, **user_extra_vars}
 
         # Event handler for capturing logs
         def event_handler(event: Dict[str, Any]) -> None:
@@ -222,3 +229,42 @@ class JobExecutor:
             .all()
         )
         return logs
+
+    def _get_merged_variables(self, playbook_id: int, inventory_id: int) -> dict:
+        """Get merged variables from database with decryption.
+
+        Precedence: Global < Inventory < Playbook
+        """
+        from app.services.encryption_service import encryption_service
+
+        result = {}
+
+        # Global variables
+        global_vars = self.db.query(Variable).filter(
+            Variable.scope == VariableScope.GLOBAL
+        ).all()
+
+        # Inventory-scoped variables
+        inventory_vars = self.db.query(Variable).filter(
+            Variable.scope == VariableScope.INVENTORY,
+            Variable.inventory_id == inventory_id
+        ).all()
+
+        # Playbook-scoped variables
+        playbook_vars = self.db.query(Variable).filter(
+            Variable.scope == VariableScope.PLAYBOOK,
+            Variable.playbook_id == playbook_id
+        ).all()
+
+        # Merge with precedence: global < inventory < playbook
+        for var in global_vars + inventory_vars + playbook_vars:
+            value = var.value
+            if var.is_encrypted:
+                try:
+                    value = encryption_service.decrypt(value)
+                except Exception as e:
+                    logger.error(f"Failed to decrypt variable {var.name}: {e}")
+                    continue
+            result[var.name] = value
+
+        return result

@@ -11,6 +11,7 @@ import {
   LogOut,
   Menu,
   FileText,
+  Lock,
 } from 'lucide-react';
 import { useAuthStore } from '@/stores';
 import {
@@ -31,6 +32,7 @@ const navigation = [
   { name: 'Playbooks', href: '/playbooks', icon: FileCode },
   { name: 'Jobs', href: '/jobs', icon: Play },
   { name: 'Schedules', href: '/schedules', icon: Clock },
+  { name: 'Variables', href: '/variables', icon: Lock },
 ];
 
 const adminNavigation = [

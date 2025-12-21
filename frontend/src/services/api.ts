@@ -24,6 +24,11 @@ import type {
   GlobalNotificationConfig,
   PlaybookTemplate,
   PlaybookTemplatesResponse,
+  Variable,
+  VariableListResponse,
+  VariableScope,
+  HostFactsResponse,
+  HostFactsStatus,
 } from '@/types';
 
 const API_BASE_URL = '/api';
@@ -422,6 +427,78 @@ export const notificationApi = {
 
   getGlobalConfig: async (): Promise<GlobalNotificationConfig> => {
     const response = await api.get<GlobalNotificationConfig>('/notifications/global-config');
+    return response.data;
+  },
+};
+
+// Variable API
+export const variableApi = {
+  list: async (params?: {
+    scope?: VariableScope;
+    inventory_id?: number;
+    playbook_id?: number;
+  }): Promise<VariableListResponse> => {
+    const response = await api.get<VariableListResponse>('/variables', { params });
+    return response.data;
+  },
+
+  get: async (id: number): Promise<Variable> => {
+    const response = await api.get<Variable>(`/variables/${id}`);
+    return response.data;
+  },
+
+  create: async (data: {
+    name: string;
+    value: string;
+    description?: string;
+    variable_type?: string;
+    scope?: VariableScope;
+    inventory_id?: number;
+    playbook_id?: number;
+  }): Promise<Variable> => {
+    const response = await api.post<Variable>('/variables', data);
+    return response.data;
+  },
+
+  update: async (id: number, data: {
+    name?: string;
+    value?: string;
+    description?: string;
+    variable_type?: string;
+  }): Promise<Variable> => {
+    const response = await api.put<Variable>(`/variables/${id}`, data);
+    return response.data;
+  },
+
+  delete: async (id: number): Promise<void> => {
+    await api.delete(`/variables/${id}`);
+  },
+
+  decrypt: async (id: number): Promise<{ value: string }> => {
+    const response = await api.get<{ value: string }>(`/variables/${id}/decrypt`);
+    return response.data;
+  },
+};
+
+// Host Facts API (extends inventory)
+export const factsApi = {
+  getFacts: async (inventoryId: number, hostId: number): Promise<HostFactsResponse> => {
+    const response = await api.get<HostFactsResponse>(`/inventories/${inventoryId}/hosts/${hostId}/facts`);
+    return response.data;
+  },
+
+  refreshFacts: async (inventoryId: number, hostId: number): Promise<{ message: string }> => {
+    const response = await api.post<{ message: string }>(`/inventories/${inventoryId}/hosts/${hostId}/facts/refresh`);
+    return response.data;
+  },
+
+  refreshAllFacts: async (inventoryId: number): Promise<{ message: string }> => {
+    const response = await api.post<{ message: string }>(`/inventories/${inventoryId}/facts/refresh-all`);
+    return response.data;
+  },
+
+  getFactsStatus: async (inventoryId: number): Promise<HostFactsStatus[]> => {
+    const response = await api.get<HostFactsStatus[]>(`/inventories/${inventoryId}/facts/status`);
     return response.data;
   },
 };

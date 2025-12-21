@@ -14,6 +14,7 @@ import {
   UsersPage,
   SettingsPage,
   AuditLogsPage,
+  VariablesPage,
 } from '@/pages';
 import { useAuthStore } from '@/stores';
 
@@ -42,6 +43,7 @@ function App() {
           <Route path="/jobs/new" element={<JobsPage />} />
           <Route path="/jobs/:id" element={<JobDetailPage />} />
           <Route path="/schedules" element={<SchedulesPage />} />
+          <Route path="/variables" element={<VariablesPage />} />
           <Route path="/users" element={<UsersPage />} />
           <Route path="/settings" element={<SettingsPage />} />
           <Route path="/audit-logs" element={<AuditLogsPage />} />

@@ -33,6 +33,8 @@ A comprehensive web-based dashboard for managing Ansible automation. This projec
 - **Inventory Management**: Create, edit, and manage hosts and groups with variables support
 - **Playbook Management**: Create and edit playbooks with syntax highlighting and validation
 - **Playbook Templates**: 13 pre-built templates (Node.js, PHP, Nginx, Redis, MySQL, PostgreSQL, Docker, Laravel, etc.) with configurable variables
+- **Variables/Secrets Management**: Store variables, passwords, API keys, and SSH keys with Fernet (AES-128) encryption at rest
+- **Host Facts Viewer**: Gather and view Ansible facts from hosts with searchable tree view
 - **Job Execution**: Run playbooks with real-time output streaming via WebSocket
 - **Job Scheduling**: Schedule playbooks using cron expressions
 - **Telegram Notifications**: Get notified on job start, success, or failure via Telegram Bot
@@ -290,6 +292,10 @@ ansible-dashboard/
 | POST | `/api/inventories/{id}/hosts` | Add host |
 | GET | `/api/inventories/{id}/groups` | List groups |
 | POST | `/api/inventories/{id}/groups` | Add group |
+| GET | `/api/inventories/{id}/hosts/{host_id}/facts` | Get host facts |
+| POST | `/api/inventories/{id}/hosts/{host_id}/facts/refresh` | Refresh host facts |
+| POST | `/api/inventories/{id}/facts/refresh-all` | Refresh all hosts facts |
+| GET | `/api/inventories/{id}/facts/status` | Get facts status |
 
 ### Playbooks
 | Method | Endpoint | Description |
@@ -302,6 +308,16 @@ ansible-dashboard/
 | PUT | `/api/playbooks/{id}` | Update playbook |
 | DELETE | `/api/playbooks/{id}` | Delete playbook |
 | POST | `/api/playbooks/{id}/validate` | Validate syntax |
+
+### Variables
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/api/variables` | List variables (masked) |
+| POST | `/api/variables` | Create variable |
+| GET | `/api/variables/{id}` | Get variable (masked) |
+| GET | `/api/variables/{id}/decrypt` | Get decrypted value (admin) |
+| PUT | `/api/variables/{id}` | Update variable |
+| DELETE | `/api/variables/{id}` | Delete variable |
 
 ### Notifications
 | Method | Endpoint | Description |
@@ -477,8 +493,8 @@ python3 scripts/benchmark.py
 - [x] Mobile responsive
 - [x] Telegram Notifications
 - [x] Playbook Templates with configurable variables
-- [ ] Variables/Secrets Management
-- [ ] Host Facts Viewer
+- [x] Variables/Secrets Management (Fernet AES-128 encryption)
+- [x] Host Facts Viewer (Ansible setup module)
 - [ ] API Tokens
 - [ ] Multi-tenancy
 

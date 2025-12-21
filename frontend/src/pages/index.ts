@@ -10,3 +10,4 @@ export { SchedulesPage } from './Schedules';
 export { UsersPage } from './Users';
 export { SettingsPage } from './Settings';
 export { AuditLogsPage } from './AuditLogs';
+export { VariablesPage } from './Variables';

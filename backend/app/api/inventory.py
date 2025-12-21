@@ -1,10 +1,10 @@
 import json
-from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File, Request
+from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File, Request, BackgroundTasks
 from sqlalchemy.orm import Session
 from typing import List, Optional
 from app.database import get_db
 from app.models.user import User, UserRole
-from app.models.inventory import Inventory, Host, HostGroup
+from app.models.inventory import Inventory, Host, HostGroup, HostFacts
 from app.schemas.inventory import (
     InventoryCreate, InventoryUpdate, InventoryResponse, InventoryListResponse,
     HostCreate, HostUpdate, HostResponse,
@@ -446,3 +446,163 @@ async def delete_group(
     db.delete(group)
     db.commit()
     return {"message": "Group deleted successfully"}
+
+
+# Host Facts endpoints
+@router.get("/{inventory_id}/hosts/{host_id}/facts")
+async def get_host_facts(
+    inventory_id: int,
+    host_id: int,
+    current_user: User = Depends(get_current_active_user),
+    db: Session = Depends(get_db)
+):
+    """Get cached facts for a host"""
+    host = db.query(Host).filter(
+        Host.id == host_id,
+        Host.inventory_id == inventory_id
+    ).first()
+    if not host:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Host not found"
+        )
+
+    facts_record = db.query(HostFacts).filter(
+        HostFacts.host_id == host_id
+    ).first()
+
+    if not facts_record:
+        return {
+            "host_id": host_id,
+            "hostname": host.hostname,
+            "facts": None,
+            "status": "never_gathered",
+            "gathered_at": None,
+            "error_message": None
+        }
+
+    facts = None
+    if facts_record.facts_data:
+        try:
+            facts = json.loads(facts_record.facts_data)
+        except json.JSONDecodeError:
+            facts = None
+
+    return {
+        "host_id": host_id,
+        "hostname": host.hostname,
+        "facts": facts,
+        "status": facts_record.gather_status,
+        "gathered_at": facts_record.gathered_at,
+        "error_message": facts_record.error_message
+    }
+
+
+@router.post("/{inventory_id}/hosts/{host_id}/facts/refresh")
+async def refresh_host_facts(
+    inventory_id: int,
+    host_id: int,
+    background_tasks: BackgroundTasks,
+    current_user: User = Depends(require_role([UserRole.ADMIN, UserRole.OPERATOR])),
+    db: Session = Depends(get_db)
+):
+    """Trigger facts gathering for a host"""
+    host = db.query(Host).filter(
+        Host.id == host_id,
+        Host.inventory_id == inventory_id
+    ).first()
+    if not host:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Host not found"
+        )
+
+    from app.services.facts_service import FactsService
+
+    def gather_facts_task():
+        from app.database import SessionLocal
+        task_db = SessionLocal()
+        try:
+            facts_service = FactsService(task_db)
+            facts_service.gather_facts(host_id)
+        finally:
+            task_db.close()
+
+    background_tasks.add_task(gather_facts_task)
+
+    return {"message": "Facts gathering started", "host_id": host_id, "hostname": host.hostname}
+
+
+@router.post("/{inventory_id}/facts/refresh-all")
+async def refresh_inventory_facts(
+    inventory_id: int,
+    background_tasks: BackgroundTasks,
+    current_user: User = Depends(require_role([UserRole.ADMIN, UserRole.OPERATOR])),
+    db: Session = Depends(get_db)
+):
+    """Trigger facts gathering for all hosts in inventory"""
+    inventory = db.query(Inventory).filter(Inventory.id == inventory_id).first()
+    if not inventory:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Inventory not found"
+        )
+
+    from app.services.facts_service import FactsService
+
+    def gather_all_facts():
+        from app.database import SessionLocal
+        task_db = SessionLocal()
+        try:
+            facts_service = FactsService(task_db)
+            facts_service.gather_inventory_facts(inventory_id)
+        finally:
+            task_db.close()
+
+    background_tasks.add_task(gather_all_facts)
+
+    return {
+        "message": "Facts gathering started for all hosts",
+        "inventory_id": inventory_id,
+        "host_count": len(inventory.hosts)
+    }
+
+
+@router.get("/{inventory_id}/facts/status")
+async def get_inventory_facts_status(
+    inventory_id: int,
+    current_user: User = Depends(get_current_active_user),
+    db: Session = Depends(get_db)
+):
+    """Get facts status for all hosts in inventory"""
+    inventory = db.query(Inventory).filter(Inventory.id == inventory_id).first()
+    if not inventory:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Inventory not found"
+        )
+
+    result = []
+    for host in inventory.hosts:
+        facts_record = db.query(HostFacts).filter(
+            HostFacts.host_id == host.id
+        ).first()
+
+        if facts_record:
+            result.append({
+                "host_id": host.id,
+                "hostname": host.hostname,
+                "status": facts_record.gather_status,
+                "gathered_at": facts_record.gathered_at,
+                "error_message": facts_record.error_message
+            })
+        else:
+            result.append({
+                "host_id": host.id,
+                "hostname": host.hostname,
+                "status": "never_gathered",
+                "gathered_at": None,
+                "error_message": None
+            })
+
+    return result
