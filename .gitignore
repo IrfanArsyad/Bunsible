@@ -1,0 +1,69 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+.venv/
+*.egg-info/
+dist/
+build/
+
+# Node
+node_modules/
+.pnp
+.pnp.js
+bun.lockb
+
+# Build outputs
+frontend/dist/
+
+# Database
+*.db
+*.sqlite
+*.sqlite3
+
+# Environment files
+.env
+.env.local
+.env.*.local
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+logs/
+
+# Ansible Runner artifacts
+backend/artifacts/
+artifacts/
+
+# Ansible data (user-created)
+backend/ansible_data/inventories/*
+backend/ansible_data/playbooks/*
+backend/ansible_data/roles/*
+!backend/ansible_data/inventories/.gitkeep
+!backend/ansible_data/playbooks/.gitkeep
+!backend/ansible_data/roles/.gitkeep
+
+# Ansible retry files
+*.retry
+
+# Test
+.coverage
+htmlcov/
+.pytest_cache/
+
+# Claude Code
+CLAUDE.md

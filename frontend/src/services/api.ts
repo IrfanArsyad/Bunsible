@@ -1,0 +1,382 @@
+import axios, { AxiosError } from 'axios';
+import type {
+  AuthResponse,
+  LoginCredentials,
+  User,
+  Inventory,
+  InventoryListItem,
+  Host,
+  HostGroup,
+  Playbook,
+  PlaybookListItem,
+  Job,
+  JobLog,
+  JobStats,
+  Schedule,
+  DashboardStats,
+  JobHistory,
+  AuditLog,
+  AuditLogStats,
+  AuditAction,
+} from '@/types';
+
+const API_BASE_URL = '/api';
+
+const api = axios.create({
+  baseURL: API_BASE_URL,
+  headers: {
+    'Content-Type': 'application/json',
+  },
+});
+
+// Request interceptor to add auth token
+api.interceptors.request.use((config) => {
+  const token = localStorage.getItem('token');
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
+});
+
+// Response interceptor for error handling
+api.interceptors.response.use(
+  (response) => response,
+  (error: AxiosError) => {
+    if (error.response?.status === 401) {
+      localStorage.removeItem('token');
+      localStorage.removeItem('user');
+      window.location.href = '/login';
+    }
+    return Promise.reject(error);
+  }
+);
+
+// Auth API
+export const authApi = {
+  login: async (credentials: LoginCredentials): Promise<AuthResponse> => {
+    const formData = new URLSearchParams();
+    formData.append('username', credentials.username);
+    formData.append('password', credentials.password);
+    const response = await api.post<AuthResponse>('/auth/login', formData, {
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    });
+    return response.data;
+  },
+
+  register: async (data: {
+    username: string;
+    email: string;
+    password: string;
+    full_name?: string;
+  }): Promise<User> => {
+    const response = await api.post<User>('/auth/register', data);
+    return response.data;
+  },
+
+  getMe: async (): Promise<User> => {
+    const response = await api.get<User>('/auth/me');
+    return response.data;
+  },
+
+  updateMe: async (data: Partial<User & { password?: string }>): Promise<User> => {
+    const response = await api.put<User>('/auth/me', data);
+    return response.data;
+  },
+
+  getUsers: async (): Promise<User[]> => {
+    const response = await api.get<User[]>('/auth/users');
+    return response.data;
+  },
+
+  updateUser: async (id: number, data: Partial<User>): Promise<User> => {
+    const response = await api.put<User>(`/auth/users/${id}`, data);
+    return response.data;
+  },
+
+  deleteUser: async (id: number): Promise<void> => {
+    await api.delete(`/auth/users/${id}`);
+  },
+};
+
+// Dashboard API
+export const dashboardApi = {
+  getStats: async (): Promise<DashboardStats> => {
+    const response = await api.get<DashboardStats>('/dashboard/stats');
+    return response.data;
+  },
+
+  getJobHistory: async (days = 7): Promise<JobHistory[]> => {
+    const response = await api.get<JobHistory[]>(`/dashboard/job-history?days=${days}`);
+    return response.data;
+  },
+};
+
+// Inventory API
+export const inventoryApi = {
+  list: async (): Promise<InventoryListItem[]> => {
+    const response = await api.get<InventoryListItem[]>('/inventories');
+    return response.data;
+  },
+
+  get: async (id: number): Promise<Inventory> => {
+    const response = await api.get<Inventory>(`/inventories/${id}`);
+    return response.data;
+  },
+
+  create: async (data: { name: string; description?: string }): Promise<Inventory> => {
+    const response = await api.post<Inventory>('/inventories', data);
+    return response.data;
+  },
+
+  update: async (id: number, data: { name?: string; description?: string }): Promise<Inventory> => {
+    const response = await api.put<Inventory>(`/inventories/${id}`, data);
+    return response.data;
+  },
+
+  delete: async (id: number): Promise<void> => {
+    await api.delete(`/inventories/${id}`);
+  },
+
+  export: async (id: number): Promise<{ content: string; filename: string }> => {
+    const response = await api.get<{ content: string; filename: string }>(`/inventories/${id}/export`);
+    return response.data;
+  },
+
+  // Hosts
+  listHosts: async (inventoryId: number): Promise<Host[]> => {
+    const response = await api.get<Host[]>(`/inventories/${inventoryId}/hosts`);
+    return response.data;
+  },
+
+  createHost: async (inventoryId: number, data: Partial<Host>): Promise<Host> => {
+    const response = await api.post<Host>(`/inventories/${inventoryId}/hosts`, data);
+    return response.data;
+  },
+
+  updateHost: async (inventoryId: number, hostId: number, data: Partial<Host>): Promise<Host> => {
+    const response = await api.put<Host>(`/inventories/${inventoryId}/hosts/${hostId}`, data);
+    return response.data;
+  },
+
+  deleteHost: async (inventoryId: number, hostId: number): Promise<void> => {
+    await api.delete(`/inventories/${inventoryId}/hosts/${hostId}`);
+  },
+
+  // Groups
+  listGroups: async (inventoryId: number): Promise<HostGroup[]> => {
+    const response = await api.get<HostGroup[]>(`/inventories/${inventoryId}/groups`);
+    return response.data;
+  },
+
+  createGroup: async (inventoryId: number, data: Partial<HostGroup>): Promise<HostGroup> => {
+    const response = await api.post<HostGroup>(`/inventories/${inventoryId}/groups`, data);
+    return response.data;
+  },
+
+  updateGroup: async (inventoryId: number, groupId: number, data: Partial<HostGroup>): Promise<HostGroup> => {
+    const response = await api.put<HostGroup>(`/inventories/${inventoryId}/groups/${groupId}`, data);
+    return response.data;
+  },
+
+  deleteGroup: async (inventoryId: number, groupId: number): Promise<void> => {
+    await api.delete(`/inventories/${inventoryId}/groups/${groupId}`);
+  },
+};
+
+// Playbook API
+export const playbookApi = {
+  list: async (): Promise<PlaybookListItem[]> => {
+    const response = await api.get<PlaybookListItem[]>('/playbooks');
+    return response.data;
+  },
+
+  get: async (id: number): Promise<Playbook> => {
+    const response = await api.get<Playbook>(`/playbooks/${id}`);
+    return response.data;
+  },
+
+  create: async (data: { name: string; description?: string; content: string }): Promise<Playbook> => {
+    const response = await api.post<Playbook>('/playbooks', data);
+    return response.data;
+  },
+
+  update: async (id: number, data: { name?: string; description?: string; content?: string }): Promise<Playbook> => {
+    const response = await api.put<Playbook>(`/playbooks/${id}`, data);
+    return response.data;
+  },
+
+  delete: async (id: number): Promise<void> => {
+    await api.delete(`/playbooks/${id}`);
+  },
+
+  validate: async (id: number): Promise<{ is_valid: boolean; error?: string }> => {
+    const response = await api.post<{ is_valid: boolean; error?: string }>(`/playbooks/${id}/validate`);
+    return response.data;
+  },
+
+  export: async (id: number): Promise<{ content: string; filename: string; name: string; description: string }> => {
+    const response = await api.get<Playbook>(`/playbooks/${id}`);
+    const playbook = response.data;
+    return {
+      content: playbook.content || '',
+      filename: `${playbook.name.replace(/[^a-z0-9]/gi, '_').toLowerCase()}.yml`,
+      name: playbook.name,
+      description: playbook.description || '',
+    };
+  },
+
+  import: async (data: { name: string; description?: string; content: string }): Promise<Playbook> => {
+    const response = await api.post<Playbook>('/playbooks', data);
+    return response.data;
+  },
+
+  listFiles: async (): Promise<{ name: string; path: string; size: number; modified: number }[]> => {
+    const response = await api.get('/playbooks/files/list');
+    return response.data;
+  },
+
+  listRoles: async (): Promise<{ name: string; path: string }[]> => {
+    const response = await api.get('/playbooks/roles/list');
+    return response.data;
+  },
+
+  installRole: async (roleName: string): Promise<{ message: string; output: string }> => {
+    const response = await api.post(`/playbooks/roles/install?role_name=${encodeURIComponent(roleName)}`);
+    return response.data;
+  },
+};
+
+// Job API
+export const jobApi = {
+  list: async (params?: { status?: string; limit?: number; offset?: number }): Promise<Job[]> => {
+    const response = await api.get<Job[]>('/jobs', { params });
+    return response.data;
+  },
+
+  get: async (id: number): Promise<Job> => {
+    const response = await api.get<Job>(`/jobs/${id}`);
+    return response.data;
+  },
+
+  getStats: async (): Promise<JobStats> => {
+    const response = await api.get<JobStats>('/jobs/stats');
+    return response.data;
+  },
+
+  create: async (data: {
+    playbook_id: number;
+    inventory_id: number;
+    name?: string;
+    extra_vars?: Record<string, unknown>;
+    limit_hosts?: string;
+    tags?: string;
+    skip_tags?: string;
+    verbosity?: number;
+    forks?: number;
+    check_mode?: boolean;
+    diff_mode?: boolean;
+  }): Promise<Job> => {
+    const response = await api.post<Job>('/jobs', data);
+    return response.data;
+  },
+
+  getLogs: async (id: number, params?: { limit?: number; offset?: number }): Promise<JobLog[]> => {
+    const response = await api.get<JobLog[]>(`/jobs/${id}/logs`, { params });
+    return response.data;
+  },
+
+  cancel: async (id: number): Promise<void> => {
+    await api.post(`/jobs/${id}/cancel`);
+  },
+
+  rerun: async (id: number): Promise<Job> => {
+    const response = await api.post<Job>(`/jobs/${id}/rerun`);
+    return response.data;
+  },
+
+  delete: async (id: number): Promise<void> => {
+    await api.delete(`/jobs/${id}`);
+  },
+};
+
+// Schedule API
+export const scheduleApi = {
+  list: async (): Promise<Schedule[]> => {
+    const response = await api.get<Schedule[]>('/schedules');
+    return response.data;
+  },
+
+  get: async (id: number): Promise<Schedule> => {
+    const response = await api.get<Schedule>(`/schedules/${id}`);
+    return response.data;
+  },
+
+  create: async (data: {
+    name: string;
+    description?: string;
+    playbook_id: number;
+    inventory_id: number;
+    cron_expression: string;
+    extra_vars?: Record<string, unknown>;
+    limit_hosts?: string;
+    tags?: string;
+    skip_tags?: string;
+    verbosity?: number;
+  }): Promise<Schedule> => {
+    const response = await api.post<Schedule>('/schedules', data);
+    return response.data;
+  },
+
+  update: async (id: number, data: Partial<Schedule>): Promise<Schedule> => {
+    const response = await api.put<Schedule>(`/schedules/${id}`, data);
+    return response.data;
+  },
+
+  delete: async (id: number): Promise<void> => {
+    await api.delete(`/schedules/${id}`);
+  },
+
+  toggle: async (id: number): Promise<{ is_active: boolean }> => {
+    const response = await api.post<{ is_active: boolean }>(`/schedules/${id}/toggle`);
+    return response.data;
+  },
+};
+
+// Audit Log API
+export const auditLogApi = {
+  list: async (params?: {
+    user_id?: number;
+    action?: AuditAction;
+    resource_type?: string;
+    status?: string;
+    start_date?: string;
+    end_date?: string;
+    limit?: number;
+    offset?: number;
+  }): Promise<AuditLog[]> => {
+    const response = await api.get<AuditLog[]>('/audit-logs', { params });
+    return response.data;
+  },
+
+  get: async (id: number): Promise<AuditLog> => {
+    const response = await api.get<AuditLog>(`/audit-logs/${id}`);
+    return response.data;
+  },
+
+  getStats: async (): Promise<AuditLogStats> => {
+    const response = await api.get<AuditLogStats>('/audit-logs/stats');
+    return response.data;
+  },
+
+  getActions: async (): Promise<string[]> => {
+    const response = await api.get<string[]>('/audit-logs/actions');
+    return response.data;
+  },
+
+  getResourceTypes: async (): Promise<string[]> => {
+    const response = await api.get<string[]>('/audit-logs/resource-types');
+    return response.data;
+  },
+};
+
+export default api;
