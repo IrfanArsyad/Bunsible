@@ -8,6 +8,14 @@ from app.schemas.playbook import PlaybookCreate, PlaybookUpdate, PlaybookRespons
 from app.schemas.job import JobCreate, JobResponse, JobLogResponse
 from app.schemas.schedule import ScheduleCreate, ScheduleUpdate, ScheduleResponse
 from app.schemas.audit_log import AuditLogResponse, AuditLogListResponse, AuditLogFilter
+from app.schemas.notification import (
+    NotificationSettingUpdate,
+    NotificationSettingResponse,
+    NotificationResponse,
+    NotificationListResponse,
+    TelegramTestRequest,
+    TelegramTestResponse,
+)
 
 __all__ = [
     "UserCreate", "UserUpdate", "UserResponse", "UserLogin", "Token", "TokenData",
@@ -18,4 +26,7 @@ __all__ = [
     "JobCreate", "JobResponse", "JobLogResponse",
     "ScheduleCreate", "ScheduleUpdate", "ScheduleResponse",
     "AuditLogResponse", "AuditLogListResponse", "AuditLogFilter",
+    "NotificationSettingUpdate", "NotificationSettingResponse",
+    "NotificationResponse", "NotificationListResponse",
+    "TelegramTestRequest", "TelegramTestResponse",
 ]

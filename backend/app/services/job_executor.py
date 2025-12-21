@@ -1,14 +1,18 @@
 import asyncio
 import json
+import logging
 from datetime import datetime
 from typing import Dict, Any, Optional, Callable
 from sqlalchemy.orm import Session
 from app.models.job import Job, JobLog, JobStatus
 from app.models.playbook import Playbook
 from app.models.inventory import Inventory
+from app.models.notification import NotificationEvent
 from app.services.ansible_service import AnsibleService
 from app.utils.file_manager import FileManager
 from app.config import settings
+
+logger = logging.getLogger(__name__)
 
 
 class JobExecutor:
@@ -99,6 +103,27 @@ class JobExecutor:
 
         job.finished_at = datetime.utcnow()
         self.db.commit()
+
+        # Send notification
+        await self._send_job_notification(job)
+
+    async def _send_job_notification(self, job: Job) -> None:
+        """Send notification based on job status"""
+        try:
+            from app.services.notification_service import NotificationService
+
+            notification_service = NotificationService(self.db)
+
+            if job.status == JobStatus.SUCCESSFUL:
+                event = NotificationEvent.JOB_COMPLETED
+            elif job.status == JobStatus.FAILED:
+                event = NotificationEvent.JOB_FAILED
+            else:
+                return  # Don't notify for other statuses
+
+            await notification_service.notify_job_event(job, event)
+        except Exception as e:
+            logger.error(f"Failed to send notification for job {job.id}: {e}")
 
     async def execute_job_async(
         self,

@@ -1,6 +1,6 @@
 import { useEffect, useState, useRef } from 'react';
 import { Link } from 'react-router-dom';
-import { Plus, FileCode, Trash2, Edit, CheckCircle, XCircle, Loader2, Download, Upload } from 'lucide-react';
+import { Plus, FileCode, Trash2, Edit, CheckCircle, XCircle, Loader2, Download, Upload, FileText, Server, Database, Shield, Container, Code, RefreshCw, Users, Lock, Layers } from 'lucide-react';
 import {
   Card,
   CardContent,
@@ -21,15 +21,40 @@ import {
   DialogFooter,
 } from '@/components/ui';
 import { playbookApi } from '@/services/api';
-import type { PlaybookListItem } from '@/types';
+import type { PlaybookListItem, PlaybookTemplate, TemplateVariable } from '@/types';
 import { format } from 'date-fns';
 import Editor from '@monaco-editor/react';
+
+// Icon mapping for templates
+const templateIcons: Record<string, React.ReactNode> = {
+  file: <FileText className="h-6 w-6" />,
+  nodejs: <Code className="h-6 w-6 text-green-600" />,
+  php: <Code className="h-6 w-6 text-purple-600" />,
+  nginx: <Server className="h-6 w-6 text-green-500" />,
+  redis: <Database className="h-6 w-6 text-red-500" />,
+  mysql: <Database className="h-6 w-6 text-blue-500" />,
+  postgresql: <Database className="h-6 w-6 text-blue-600" />,
+  docker: <Container className="h-6 w-6 text-blue-400" />,
+  lock: <Lock className="h-6 w-6 text-yellow-600" />,
+  shield: <Shield className="h-6 w-6 text-green-600" />,
+  users: <Users className="h-6 w-6 text-gray-600" />,
+  refresh: <RefreshCw className="h-6 w-6 text-blue-500" />,
+  laravel: <Layers className="h-6 w-6 text-red-500" />,
+};
 
 export function PlaybooksPage() {
   const [playbooks, setPlaybooks] = useState<PlaybookListItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [isTemplateModalOpen, setIsTemplateModalOpen] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
+  const [templates, setTemplates] = useState<PlaybookTemplate[]>([]);
+  const [categories, setCategories] = useState<string[]>([]);
+  const [selectedCategory, setSelectedCategory] = useState<string>('all');
+  const [templatesLoading, setTemplatesLoading] = useState(false);
+  const [selectedTemplate, setSelectedTemplate] = useState<PlaybookTemplate | null>(null);
+  const [isConfigModalOpen, setIsConfigModalOpen] = useState(false);
+  const [variableValues, setVariableValues] = useState<Record<string, string | boolean>>({});
   const [formData, setFormData] = useState({
     name: '',
     description: '',
@@ -54,6 +79,74 @@ export function PlaybooksPage() {
       setLoading(false);
     }
   };
+
+  const fetchTemplates = async () => {
+    setTemplatesLoading(true);
+    try {
+      const data = await playbookApi.getTemplates();
+      setTemplates(data.templates);
+      setCategories(data.categories);
+    } catch (error) {
+      console.error('Failed to fetch templates:', error);
+    } finally {
+      setTemplatesLoading(false);
+    }
+  };
+
+  const handleOpenTemplateModal = () => {
+    setIsTemplateModalOpen(true);
+    if (templates.length === 0) {
+      fetchTemplates();
+    }
+  };
+
+  const handleSelectTemplate = (template: PlaybookTemplate) => {
+    setSelectedTemplate(template);
+    setIsTemplateModalOpen(false);
+
+    // If template has variables, show config modal
+    if (template.variables && template.variables.length > 0) {
+      // Initialize variable values with defaults
+      const defaults: Record<string, string | boolean> = {};
+      template.variables.forEach((v) => {
+        defaults[v.name] = v.default;
+      });
+      setVariableValues(defaults);
+      setIsConfigModalOpen(true);
+    } else {
+      // No variables, go directly to create modal
+      setFormData({
+        name: template.name,
+        description: template.description,
+        content: template.content,
+      });
+      setIsModalOpen(true);
+    }
+  };
+
+  const handleConfigSubmit = () => {
+    if (!selectedTemplate) return;
+
+    // Replace placeholders in content with variable values
+    let content = selectedTemplate.content;
+    Object.entries(variableValues).forEach(([key, value]) => {
+      const placeholder = `{{${key}}}`;
+      const replacement = typeof value === 'boolean' ? (value ? 'yes' : 'no') : String(value);
+      content = content.replace(new RegExp(placeholder.replace(/[{}]/g, '\\$&'), 'g'), replacement);
+    });
+
+    setFormData({
+      name: selectedTemplate.name,
+      description: selectedTemplate.description,
+      content: content,
+    });
+    setIsConfigModalOpen(false);
+    setIsModalOpen(true);
+  };
+
+  const filteredTemplates = selectedCategory === 'all'
+    ? templates
+    : templates.filter(t => t.category === selectedCategory);
 
   useEffect(() => {
     fetchPlaybooks();
@@ -175,7 +268,7 @@ export function PlaybooksPage() {
             <Upload className="h-4 w-4 mr-2" />
             Import
           </Button>
-          <Button onClick={() => setIsModalOpen(true)} className="w-full sm:w-auto">
+          <Button onClick={handleOpenTemplateModal} className="w-full sm:w-auto">
             <Plus className="h-4 w-4 mr-2" />
             New Playbook
           </Button>
@@ -196,7 +289,7 @@ export function PlaybooksPage() {
                   <Upload className="h-4 w-4 mr-2" />
                   Import Playbook
                 </Button>
-                <Button onClick={() => setIsModalOpen(true)}>
+                <Button onClick={handleOpenTemplateModal}>
                   <Plus className="h-4 w-4 mr-2" />
                   New Playbook
                 </Button>
@@ -414,6 +507,180 @@ export function PlaybooksPage() {
               </Button>
             </DialogFooter>
           </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Template Selection Modal */}
+      <Dialog open={isTemplateModalOpen} onOpenChange={setIsTemplateModalOpen}>
+        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Choose a Template</DialogTitle>
+          </DialogHeader>
+
+          {templatesLoading ? (
+            <div className="flex items-center justify-center py-12">
+              <Loader2 className="h-8 w-8 animate-spin text-primary" />
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {/* Category Filter */}
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  variant={selectedCategory === 'all' ? 'default' : 'outline'}
+                  size="sm"
+                  onClick={() => setSelectedCategory('all')}
+                >
+                  All
+                </Button>
+                {categories.map((category) => (
+                  <Button
+                    key={category}
+                    variant={selectedCategory === category ? 'default' : 'outline'}
+                    size="sm"
+                    onClick={() => setSelectedCategory(category)}
+                  >
+                    {category}
+                  </Button>
+                ))}
+              </div>
+
+              {/* Templates Grid */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                {filteredTemplates.map((template) => (
+                  <button
+                    key={template.id}
+                    onClick={() => handleSelectTemplate(template)}
+                    className="text-left p-4 border rounded-lg hover:border-primary hover:bg-muted/50 transition-colors group"
+                  >
+                    <div className="flex items-start space-x-3">
+                      <div className="p-2 bg-muted rounded-lg group-hover:bg-primary/10">
+                        {templateIcons[template.icon] || <FileText className="h-6 w-6" />}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <h3 className="font-medium text-sm group-hover:text-primary">
+                          {template.name}
+                        </h3>
+                        <p className="text-xs text-muted-foreground mt-1 line-clamp-2">
+                          {template.description}
+                        </p>
+                        <div className="flex items-center gap-2 mt-2">
+                          <Badge variant="secondary" className="text-xs">
+                            {template.category}
+                          </Badge>
+                          {template.variables && template.variables.length > 0 && (
+                            <Badge variant="outline" className="text-xs">
+                              {template.variables.length} options
+                            </Badge>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setIsTemplateModalOpen(false)}
+            >
+              Cancel
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Template Configuration Modal */}
+      <Dialog open={isConfigModalOpen} onOpenChange={setIsConfigModalOpen}>
+        <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Configure {selectedTemplate?.name}</DialogTitle>
+          </DialogHeader>
+
+          {selectedTemplate && (
+            <div className="space-y-4">
+              <p className="text-sm text-muted-foreground">
+                {selectedTemplate.description}
+              </p>
+
+              <div className="space-y-4">
+                {selectedTemplate.variables.map((variable) => (
+                  <div key={variable.name} className="space-y-2">
+                    <Label htmlFor={variable.name}>{variable.label}</Label>
+
+                    {variable.type === 'select' && variable.options && (
+                      <select
+                        id={variable.name}
+                        value={String(variableValues[variable.name] || variable.default)}
+                        onChange={(e) => setVariableValues({ ...variableValues, [variable.name]: e.target.value })}
+                        className="w-full h-10 px-3 rounded-md border border-input bg-background text-sm"
+                      >
+                        {variable.options.map((opt) => (
+                          <option key={opt.value} value={opt.value}>
+                            {opt.label}
+                          </option>
+                        ))}
+                      </select>
+                    )}
+
+                    {variable.type === 'text' && (
+                      <Input
+                        id={variable.name}
+                        value={String(variableValues[variable.name] || variable.default)}
+                        onChange={(e) => setVariableValues({ ...variableValues, [variable.name]: e.target.value })}
+                        placeholder={variable.description}
+                      />
+                    )}
+
+                    {variable.type === 'password' && (
+                      <Input
+                        id={variable.name}
+                        type="password"
+                        value={String(variableValues[variable.name] || variable.default)}
+                        onChange={(e) => setVariableValues({ ...variableValues, [variable.name]: e.target.value })}
+                        placeholder={variable.description}
+                      />
+                    )}
+
+                    {variable.type === 'boolean' && (
+                      <div className="flex items-center space-x-2">
+                        <input
+                          type="checkbox"
+                          id={variable.name}
+                          checked={Boolean(variableValues[variable.name] ?? variable.default)}
+                          onChange={(e) => setVariableValues({ ...variableValues, [variable.name]: e.target.checked })}
+                          className="h-4 w-4 rounded border-input accent-primary"
+                        />
+                        <span className="text-sm text-muted-foreground">{variable.description}</span>
+                      </div>
+                    )}
+
+                    {variable.type !== 'boolean' && (
+                      <p className="text-xs text-muted-foreground">{variable.description}</p>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <DialogFooter className="flex-col sm:flex-row gap-2">
+            <Button
+              variant="outline"
+              onClick={() => {
+                setIsConfigModalOpen(false);
+                setIsTemplateModalOpen(true);
+              }}
+              className="w-full sm:w-auto"
+            >
+              Back
+            </Button>
+            <Button onClick={handleConfigSubmit} className="w-full sm:w-auto">
+              Continue
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>

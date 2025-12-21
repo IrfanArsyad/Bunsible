@@ -10,6 +10,11 @@ from app.schemas.playbook import (
 from app.utils.auth import get_current_active_user, require_role
 from app.utils.file_manager import FileManager
 from app.services.ansible_service import AnsibleService
+from app.services.playbook_templates import (
+    get_all_templates,
+    get_template_by_id,
+    get_categories,
+)
 from app.config import settings
 
 router = APIRouter()
@@ -23,6 +28,34 @@ async def list_playbooks(
 ):
     """List all playbooks"""
     return db.query(Playbook).order_by(Playbook.name).all()
+
+
+# Template endpoints - must be before /{playbook_id} to avoid route conflicts
+@router.get("/templates")
+async def list_templates(
+    current_user: User = Depends(get_current_active_user),
+):
+    """List all available playbook templates"""
+    templates = get_all_templates()
+    return {
+        "templates": templates,
+        "categories": get_categories(),
+    }
+
+
+@router.get("/templates/{template_id}")
+async def get_template(
+    template_id: str,
+    current_user: User = Depends(get_current_active_user),
+):
+    """Get a specific template by ID"""
+    template = get_template_by_id(template_id)
+    if not template:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Template not found"
+        )
+    return template
 
 
 @router.post("", response_model=PlaybookResponse)

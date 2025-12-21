@@ -32,8 +32,10 @@ A comprehensive web-based dashboard for managing Ansible automation. This projec
 - **Dashboard**: Overview of jobs, inventories, playbooks, and schedules with statistics and charts
 - **Inventory Management**: Create, edit, and manage hosts and groups with variables support
 - **Playbook Management**: Create and edit playbooks with syntax highlighting and validation
+- **Playbook Templates**: 13 pre-built templates (Node.js, PHP, Nginx, Redis, MySQL, PostgreSQL, Docker, Laravel, etc.) with configurable variables
 - **Job Execution**: Run playbooks with real-time output streaming via WebSocket
 - **Job Scheduling**: Schedule playbooks using cron expressions
+- **Telegram Notifications**: Get notified on job start, success, or failure via Telegram Bot
 - **User Management**: Role-based access control (Admin, Operator, Viewer)
 - **Audit Logs**: Track all user activities (login, CRUD operations, job runs)
 - **Authentication**: JWT-based authentication with local user database
@@ -294,10 +296,20 @@ ansible-dashboard/
 |--------|----------|-------------|
 | GET | `/api/playbooks` | List playbooks |
 | POST | `/api/playbooks` | Create playbook |
+| GET | `/api/playbooks/templates` | List available templates |
+| GET | `/api/playbooks/templates/{id}` | Get template details |
 | GET | `/api/playbooks/{id}` | Get playbook |
 | PUT | `/api/playbooks/{id}` | Update playbook |
 | DELETE | `/api/playbooks/{id}` | Delete playbook |
 | POST | `/api/playbooks/{id}/validate` | Validate syntax |
+
+### Notifications
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/api/notifications/settings` | Get notification settings |
+| PUT | `/api/notifications/settings` | Update notification settings |
+| POST | `/api/notifications/test-telegram` | Test Telegram connection |
+| GET | `/api/notifications/history` | Get notification history |
 
 ### Jobs
 | Method | Endpoint | Description |
@@ -463,8 +475,8 @@ python3 scripts/benchmark.py
 - [x] User authentication & RBAC
 - [x] Audit logs
 - [x] Mobile responsive
-- [ ] Notifications (email/Slack)
-- [ ] Job Templates
+- [x] Telegram Notifications
+- [x] Playbook Templates with configurable variables
 - [ ] Variables/Secrets Management
 - [ ] Host Facts Viewer
 - [ ] API Tokens

@@ -28,6 +28,10 @@ class Settings(BaseSettings):
     # Ansible Runner
     ANSIBLE_ARTIFACTS_DIR: Path = BASE_DIR / "artifacts"
 
+    # Telegram Notification
+    TELEGRAM_BOT_TOKEN: str = ""  # Default bot token (can be overridden per-user)
+    TELEGRAM_DEFAULT_CHAT_ID: str = ""  # Default chat/group ID
+
     class Config:
         env_file = ".env"
         extra = "allow"

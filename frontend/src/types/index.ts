@@ -234,3 +234,82 @@ export interface WSStatusMessage extends WSMessage {
   started_at?: string;
   finished_at?: string;
 }
+
+// Notification types
+export type NotificationType = 'telegram';
+export type NotificationEvent = 'job_started' | 'job_completed' | 'job_failed' | 'schedule_triggered';
+export type NotificationStatus = 'pending' | 'sent' | 'failed';
+
+export interface NotificationSetting {
+  id: number;
+  user_id: number;
+  telegram_enabled: boolean;
+  telegram_chat_id?: string;
+  telegram_bot_token?: string;
+  notify_on_start: boolean;
+  notify_on_success: boolean;
+  notify_on_failure: boolean;
+  notify_schedule: boolean;
+  created_at?: string;
+  updated_at?: string;
+}
+
+export interface Notification {
+  id: number;
+  user_id: number;
+  job_id?: number;
+  notification_type: NotificationType;
+  event: NotificationEvent;
+  status: NotificationStatus;
+  recipient?: string;
+  title?: string;
+  message?: string;
+  error_message?: string;
+  created_at?: string;
+  sent_at?: string;
+}
+
+export interface NotificationListResponse {
+  total: number;
+  notifications: Notification[];
+}
+
+export interface TelegramTestResponse {
+  success: boolean;
+  message: string;
+}
+
+export interface GlobalNotificationConfig {
+  telegram_bot_configured: boolean;
+  telegram_default_chat_configured: boolean;
+}
+
+// Playbook Template types
+export interface TemplateVariableOption {
+  value: string;
+  label: string;
+}
+
+export interface TemplateVariable {
+  name: string;
+  label: string;
+  type: 'text' | 'select' | 'boolean' | 'password';
+  default: string | boolean;
+  options?: TemplateVariableOption[];
+  description: string;
+}
+
+export interface PlaybookTemplate {
+  id: string;
+  name: string;
+  description: string;
+  category: string;
+  icon: string;
+  variables: TemplateVariable[];
+  content: string;
+}
+
+export interface PlaybookTemplatesResponse {
+  templates: PlaybookTemplate[];
+  categories: string[];
+}

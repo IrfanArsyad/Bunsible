@@ -18,6 +18,12 @@ import type {
   AuditLog,
   AuditLogStats,
   AuditAction,
+  NotificationSetting,
+  NotificationListResponse,
+  TelegramTestResponse,
+  GlobalNotificationConfig,
+  PlaybookTemplate,
+  PlaybookTemplatesResponse,
 } from '@/types';
 
 const API_BASE_URL = '/api';
@@ -244,6 +250,16 @@ export const playbookApi = {
     const response = await api.post(`/playbooks/roles/install?role_name=${encodeURIComponent(roleName)}`);
     return response.data;
   },
+
+  getTemplates: async (): Promise<PlaybookTemplatesResponse> => {
+    const response = await api.get<PlaybookTemplatesResponse>('/playbooks/templates');
+    return response.data;
+  },
+
+  getTemplate: async (templateId: string): Promise<PlaybookTemplate> => {
+    const response = await api.get<PlaybookTemplate>(`/playbooks/templates/${templateId}`);
+    return response.data;
+  },
 };
 
 // Job API
@@ -375,6 +391,37 @@ export const auditLogApi = {
 
   getResourceTypes: async (): Promise<string[]> => {
     const response = await api.get<string[]>('/audit-logs/resource-types');
+    return response.data;
+  },
+};
+
+// Notification API
+export const notificationApi = {
+  getSettings: async (): Promise<NotificationSetting> => {
+    const response = await api.get<NotificationSetting>('/notifications/settings');
+    return response.data;
+  },
+
+  updateSettings: async (data: Partial<NotificationSetting>): Promise<NotificationSetting> => {
+    const response = await api.put<NotificationSetting>('/notifications/settings', data);
+    return response.data;
+  },
+
+  testTelegram: async (botToken: string, chatId: string): Promise<TelegramTestResponse> => {
+    const response = await api.post<TelegramTestResponse>('/notifications/test-telegram', {
+      bot_token: botToken,
+      chat_id: chatId,
+    });
+    return response.data;
+  },
+
+  getHistory: async (params?: { limit?: number; offset?: number }): Promise<NotificationListResponse> => {
+    const response = await api.get<NotificationListResponse>('/notifications/history', { params });
+    return response.data;
+  },
+
+  getGlobalConfig: async (): Promise<GlobalNotificationConfig> => {
+    const response = await api.get<GlobalNotificationConfig>('/notifications/global-config');
     return response.data;
   },
 };

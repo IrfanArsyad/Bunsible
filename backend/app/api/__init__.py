@@ -1,5 +1,5 @@
 from fastapi import APIRouter
-from app.api import auth, inventory, playbooks, jobs, schedules, websocket, dashboard, audit_logs
+from app.api import auth, inventory, playbooks, jobs, schedules, websocket, dashboard, audit_logs, notifications
 
 api_router = APIRouter()
 
@@ -10,4 +10,5 @@ api_router.include_router(playbooks.router, prefix="/playbooks", tags=["Playbook
 api_router.include_router(jobs.router, prefix="/jobs", tags=["Jobs"])
 api_router.include_router(schedules.router, prefix="/schedules", tags=["Schedules"])
 api_router.include_router(audit_logs.router, prefix="/audit-logs", tags=["Audit Logs"])
+api_router.include_router(notifications.router, prefix="/notifications", tags=["Notifications"])
 api_router.include_router(websocket.router, prefix="/ws", tags=["WebSocket"])

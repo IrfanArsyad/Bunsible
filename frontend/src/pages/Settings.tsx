@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Settings, User, Key, Bell, Database, Loader2, Check } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { Settings, User, Key, Bell, Database, Loader2, Check, Send, AlertCircle } from 'lucide-react';
 import {
   Card,
   CardHeader,
@@ -12,7 +12,8 @@ import {
   Separator,
 } from '@/components/ui';
 import { useAuthStore } from '@/stores';
-import { authApi } from '@/services/api';
+import { authApi, notificationApi } from '@/services/api';
+import type { NotificationSetting } from '@/types';
 
 export function SettingsPage() {
   const { user, setUser } = useAuthStore();
@@ -35,6 +36,87 @@ export function SettingsPage() {
   const [passwordSaving, setPasswordSaving] = useState(false);
   const [passwordError, setPasswordError] = useState('');
   const [passwordSuccess, setPasswordSuccess] = useState(false);
+
+  // Notification settings
+  const [notificationSettings, setNotificationSettings] = useState<NotificationSetting | null>(null);
+  const [notificationLoading, setNotificationLoading] = useState(false);
+  const [notificationSaving, setNotificationSaving] = useState(false);
+  const [notificationSuccess, setNotificationSuccess] = useState(false);
+  const [notificationError, setNotificationError] = useState('');
+  const [telegramTesting, setTelegramTesting] = useState(false);
+  const [telegramTestResult, setTelegramTestResult] = useState<{ success: boolean; message: string } | null>(null);
+
+  // Load notification settings when tab changes
+  useEffect(() => {
+    if (activeTab === 'notifications' && !notificationSettings) {
+      loadNotificationSettings();
+    }
+  }, [activeTab]);
+
+  const loadNotificationSettings = async () => {
+    setNotificationLoading(true);
+    try {
+      const settings = await notificationApi.getSettings();
+      setNotificationSettings(settings);
+    } catch (err) {
+      console.error('Failed to load notification settings:', err);
+      setNotificationError('Failed to load settings');
+    } finally {
+      setNotificationLoading(false);
+    }
+  };
+
+  const handleNotificationSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!notificationSettings) return;
+
+    setNotificationSaving(true);
+    setNotificationSuccess(false);
+    setNotificationError('');
+
+    try {
+      const updated = await notificationApi.updateSettings({
+        telegram_enabled: notificationSettings.telegram_enabled,
+        telegram_chat_id: notificationSettings.telegram_chat_id || undefined,
+        telegram_bot_token: notificationSettings.telegram_bot_token || undefined,
+        notify_on_start: notificationSettings.notify_on_start,
+        notify_on_success: notificationSettings.notify_on_success,
+        notify_on_failure: notificationSettings.notify_on_failure,
+        notify_schedule: notificationSettings.notify_schedule,
+      });
+      setNotificationSettings(updated);
+      setNotificationSuccess(true);
+      setTimeout(() => setNotificationSuccess(false), 3000);
+    } catch (err) {
+      console.error('Failed to save notification settings:', err);
+      setNotificationError('Failed to save settings');
+    } finally {
+      setNotificationSaving(false);
+    }
+  };
+
+  const handleTelegramTest = async () => {
+    if (!notificationSettings?.telegram_bot_token || !notificationSettings?.telegram_chat_id) {
+      setTelegramTestResult({ success: false, message: 'Bot Token and Chat ID are required' });
+      return;
+    }
+
+    setTelegramTesting(true);
+    setTelegramTestResult(null);
+
+    try {
+      const result = await notificationApi.testTelegram(
+        notificationSettings.telegram_bot_token,
+        notificationSettings.telegram_chat_id
+      );
+      setTelegramTestResult(result);
+    } catch (err) {
+      console.error('Failed to test Telegram:', err);
+      setTelegramTestResult({ success: false, message: 'Failed to send test message' });
+    } finally {
+      setTelegramTesting(false);
+    }
+  };
 
   const handleProfileSave = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -266,33 +348,177 @@ export function SettingsPage() {
           {activeTab === 'notifications' && (
             <Card>
               <CardHeader>
-                <CardTitle>Notification Settings</CardTitle>
+                <CardTitle>Telegram Notifications</CardTitle>
                 <CardDescription>
-                  Configure how you receive notifications
+                  Receive job notifications via Telegram
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="font-medium">Email Notifications</p>
-                      <p className="text-sm text-muted-foreground">Receive email when jobs complete or fail</p>
-                    </div>
-                    <input type="checkbox" className="h-4 w-4 rounded border-input" disabled />
+                {notificationLoading ? (
+                  <div className="flex items-center justify-center py-8">
+                    <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
                   </div>
-                  <Separator />
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="font-medium">Slack Notifications</p>
-                      <p className="text-sm text-muted-foreground">Send alerts to Slack channel</p>
+                ) : (
+                  <form onSubmit={handleNotificationSave} className="space-y-6">
+                    {notificationError && (
+                      <div className="bg-destructive/10 text-destructive text-sm p-3 rounded-lg flex items-center">
+                        <AlertCircle className="h-4 w-4 mr-2" />
+                        {notificationError}
+                      </div>
+                    )}
+
+                    {/* Enable Telegram */}
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="font-medium">Enable Telegram</p>
+                        <p className="text-sm text-muted-foreground">Send notifications to Telegram</p>
+                      </div>
+                      <input
+                        type="checkbox"
+                        className="h-4 w-4 rounded border-input accent-primary"
+                        checked={notificationSettings?.telegram_enabled || false}
+                        onChange={(e) => setNotificationSettings(prev => prev ? { ...prev, telegram_enabled: e.target.checked } : null)}
+                      />
                     </div>
-                    <input type="checkbox" className="h-4 w-4 rounded border-input" disabled />
-                  </div>
-                  <Separator />
-                  <p className="text-sm text-muted-foreground italic">
-                    Notification settings will be available in a future update.
-                  </p>
-                </div>
+
+                    <Separator />
+
+                    {/* Telegram Configuration */}
+                    <div className="space-y-4">
+                      <h3 className="text-sm font-medium">Telegram Configuration</h3>
+
+                      <div className="space-y-2">
+                        <Label htmlFor="telegram_bot_token">Bot Token</Label>
+                        <Input
+                          id="telegram_bot_token"
+                          type="password"
+                          value={notificationSettings?.telegram_bot_token || ''}
+                          onChange={(e) => setNotificationSettings(prev => prev ? { ...prev, telegram_bot_token: e.target.value } : null)}
+                          placeholder="Enter your Telegram bot token"
+                        />
+                        <p className="text-xs text-muted-foreground">
+                          Get a bot token from @BotFather on Telegram
+                        </p>
+                      </div>
+
+                      <div className="space-y-2">
+                        <Label htmlFor="telegram_chat_id">Chat ID / Group ID</Label>
+                        <Input
+                          id="telegram_chat_id"
+                          value={notificationSettings?.telegram_chat_id || ''}
+                          onChange={(e) => setNotificationSettings(prev => prev ? { ...prev, telegram_chat_id: e.target.value } : null)}
+                          placeholder="Enter chat ID (e.g., -1001234567890)"
+                        />
+                        <p className="text-xs text-muted-foreground">
+                          Use @userinfobot or @getidsbot to get your chat/group ID
+                        </p>
+                      </div>
+
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={handleTelegramTest}
+                        disabled={telegramTesting || !notificationSettings?.telegram_bot_token || !notificationSettings?.telegram_chat_id}
+                      >
+                        {telegramTesting ? (
+                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        ) : (
+                          <Send className="mr-2 h-4 w-4" />
+                        )}
+                        Test Connection
+                      </Button>
+
+                      {telegramTestResult && (
+                        <div className={`text-sm p-3 rounded-lg flex items-center ${
+                          telegramTestResult.success
+                            ? 'bg-green-500/10 text-green-600'
+                            : 'bg-destructive/10 text-destructive'
+                        }`}>
+                          {telegramTestResult.success ? (
+                            <Check className="h-4 w-4 mr-2" />
+                          ) : (
+                            <AlertCircle className="h-4 w-4 mr-2" />
+                          )}
+                          {telegramTestResult.message}
+                        </div>
+                      )}
+                    </div>
+
+                    <Separator />
+
+                    {/* Notification Events */}
+                    <div className="space-y-4">
+                      <h3 className="text-sm font-medium">Notification Events</h3>
+
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <p className="text-sm">Job Started</p>
+                          <p className="text-xs text-muted-foreground">Notify when a job starts running</p>
+                        </div>
+                        <input
+                          type="checkbox"
+                          className="h-4 w-4 rounded border-input accent-primary"
+                          checked={notificationSettings?.notify_on_start || false}
+                          onChange={(e) => setNotificationSettings(prev => prev ? { ...prev, notify_on_start: e.target.checked } : null)}
+                        />
+                      </div>
+
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <p className="text-sm">Job Completed</p>
+                          <p className="text-xs text-muted-foreground">Notify when a job completes successfully</p>
+                        </div>
+                        <input
+                          type="checkbox"
+                          className="h-4 w-4 rounded border-input accent-primary"
+                          checked={notificationSettings?.notify_on_success || false}
+                          onChange={(e) => setNotificationSettings(prev => prev ? { ...prev, notify_on_success: e.target.checked } : null)}
+                        />
+                      </div>
+
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <p className="text-sm">Job Failed</p>
+                          <p className="text-xs text-muted-foreground">Notify when a job fails</p>
+                        </div>
+                        <input
+                          type="checkbox"
+                          className="h-4 w-4 rounded border-input accent-primary"
+                          checked={notificationSettings?.notify_on_failure || false}
+                          onChange={(e) => setNotificationSettings(prev => prev ? { ...prev, notify_on_failure: e.target.checked } : null)}
+                        />
+                      </div>
+
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <p className="text-sm">Scheduled Jobs</p>
+                          <p className="text-xs text-muted-foreground">Notify when scheduled jobs run</p>
+                        </div>
+                        <input
+                          type="checkbox"
+                          className="h-4 w-4 rounded border-input accent-primary"
+                          checked={notificationSettings?.notify_schedule || false}
+                          onChange={(e) => setNotificationSettings(prev => prev ? { ...prev, notify_schedule: e.target.checked } : null)}
+                        />
+                      </div>
+                    </div>
+
+                    <Separator />
+
+                    <div className="flex items-center space-x-2">
+                      <Button type="submit" disabled={notificationSaving}>
+                        {notificationSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                        Save Settings
+                      </Button>
+                      {notificationSuccess && (
+                        <span className="text-sm text-green-600 flex items-center">
+                          <Check className="h-4 w-4 mr-1" />
+                          Saved!
+                        </span>
+                      )}
+                    </div>
+                  </form>
+                )}
               </CardContent>
             </Card>
           )}
