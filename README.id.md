@@ -38,6 +38,7 @@ Dashboard berbasis web untuk mengelola otomasi Ansible. Project ini menyediakan 
 - **Eksekusi Job**: Jalankan playbooks dengan streaming output real-time via WebSocket
 - **Penjadwalan Job**: Jadwalkan playbooks menggunakan cron expression
 - **Notifikasi Telegram**: Dapatkan notifikasi saat job dimulai, sukses, atau gagal via Telegram Bot
+- **Cloudflare Tunnel Controller**: Kelola Cloudflare Tunnels dan ingress rules untuk mengekspos layanan lokal
 - **Manajemen User**: Role-based access control (Admin, Operator, Viewer)
 - **Audit Logs**: Lacak semua aktivitas user (login, operasi CRUD, job runs)
 - **Autentikasi**: JWT-based authentication dengan database user lokal
@@ -363,6 +364,27 @@ ansible-dashboard/
 | GET | `/api/audit-logs/actions` | Daftar actions |
 | GET | `/api/audit-logs/resource-types` | Daftar resource types |
 
+### Cloudflare Tunnels
+| Method | Endpoint | Deskripsi |
+|--------|----------|-----------|
+| GET | `/api/cloudflare/status` | Cek instalasi cloudflared |
+| GET | `/api/cloudflare/tunnels` | Daftar tunnels |
+| POST | `/api/cloudflare/tunnels` | Buat tunnel (admin) |
+| GET | `/api/cloudflare/tunnels/{id}` | Detail tunnel |
+| DELETE | `/api/cloudflare/tunnels/{id}` | Hapus tunnel (admin) |
+| POST | `/api/cloudflare/tunnels/{id}/start` | Jalankan tunnel |
+| POST | `/api/cloudflare/tunnels/{id}/stop` | Hentikan tunnel |
+| POST | `/api/cloudflare/tunnels/{id}/restart` | Restart tunnel |
+| GET | `/api/cloudflare/tunnels/{id}/ingress` | Daftar ingress rules |
+| POST | `/api/cloudflare/tunnels/{id}/ingress` | Tambah ingress rule |
+| PUT | `/api/cloudflare/tunnels/{id}/ingress/{rule_id}` | Update ingress rule |
+| DELETE | `/api/cloudflare/tunnels/{id}/ingress/{rule_id}` | Hapus ingress rule |
+| GET | `/api/cloudflare/tunnels/{id}/config` | Dapatkan config YAML |
+| POST | `/api/cloudflare/tunnels/{id}/config/apply` | Terapkan config & restart |
+| POST | `/api/cloudflare/tunnels/{id}/sync` | Sync ke Cloudflare API |
+| GET | `/api/cloudflare/api-config` | Dapatkan API config (admin) |
+| POST | `/api/cloudflare/api-config` | Set kredensial API (admin) |
+
 ### WebSocket
 | Endpoint | Deskripsi |
 |----------|-----------|
@@ -499,6 +521,7 @@ python3 scripts/benchmark.py
 - [x] Template Playbook dengan variabel yang dapat dikonfigurasi
 - [x] Manajemen Variables/Secrets (enkripsi Fernet AES-128)
 - [x] Host Facts Viewer (Ansible setup module)
+- [x] Cloudflare Tunnel Controller (kelola tunnels & ingress rules)
 - [ ] API Tokens
 - [ ] Multi-tenancy
 

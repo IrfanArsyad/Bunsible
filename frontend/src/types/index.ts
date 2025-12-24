@@ -356,3 +356,85 @@ export interface HostFactsStatus {
   gathered_at: string | null;
   error_message?: string;
 }
+
+// Cloudflare Tunnel types
+export type TunnelStatus = 'unknown' | 'running' | 'stopped' | 'error';
+
+export interface CloudflareTunnel {
+  id: number;
+  tunnel_id: string;
+  name: string;
+  status: TunnelStatus;
+  credentials_file?: string;
+  config_file?: string;
+  account_id?: string;
+  created_at: string;
+  updated_at?: string;
+  created_by?: number;
+  ingress_rules: IngressRule[];
+}
+
+export interface CloudflareTunnelListItem {
+  id: number;
+  tunnel_id: string;
+  name: string;
+  status: TunnelStatus;
+  ingress_count: number;
+  created_at: string;
+}
+
+export interface IngressRule {
+  id: number;
+  tunnel_id: number;
+  priority: number;
+  hostname?: string;
+  path?: string;
+  service: string;
+  origin_request?: Record<string, unknown>;
+  is_catch_all: boolean;
+  created_at: string;
+  updated_at?: string;
+}
+
+export interface TunnelConfig {
+  tunnel: string;
+  credentials_file: string;
+  ingress: Array<{
+    hostname?: string;
+    path?: string;
+    service: string;
+    originRequest?: Record<string, unknown>;
+  }>;
+  raw_yaml: string;
+}
+
+export interface CloudflareAPIConfig {
+  id: number;
+  account_id: string;
+  zone_id?: string;
+  is_configured: boolean;
+  created_at: string;
+}
+
+export interface CloudflaredStatus {
+  installed: boolean;
+  version?: string;
+  message: string;
+}
+
+export interface ServiceActionResponse {
+  success: boolean;
+  message: string;
+  status?: TunnelStatus;
+}
+
+export interface CloudflareSyncResponse {
+  success: boolean;
+  message: string;
+  synced_rules: number;
+}
+
+export interface ConfigValidationResponse {
+  valid: boolean;
+  message: string;
+}

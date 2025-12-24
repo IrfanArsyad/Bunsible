@@ -15,6 +15,8 @@ import {
   SettingsPage,
   AuditLogsPage,
   VariablesPage,
+  CloudflareTunnelsPage,
+  CloudflareTunnelDetailPage,
 } from '@/pages';
 import { useAuthStore } from '@/stores';
 
@@ -44,6 +46,8 @@ function App() {
           <Route path="/jobs/:id" element={<JobDetailPage />} />
           <Route path="/schedules" element={<SchedulesPage />} />
           <Route path="/variables" element={<VariablesPage />} />
+          <Route path="/tunnels" element={<CloudflareTunnelsPage />} />
+          <Route path="/tunnels/:id" element={<CloudflareTunnelDetailPage />} />
           <Route path="/users" element={<UsersPage />} />
           <Route path="/settings" element={<SettingsPage />} />
           <Route path="/audit-logs" element={<AuditLogsPage />} />

@@ -11,3 +11,5 @@ export { UsersPage } from './Users';
 export { SettingsPage } from './Settings';
 export { AuditLogsPage } from './AuditLogs';
 export { VariablesPage } from './Variables';
+export { CloudflareTunnelsPage } from './CloudflareTunnels';
+export { CloudflareTunnelDetailPage } from './CloudflareTunnelDetail';

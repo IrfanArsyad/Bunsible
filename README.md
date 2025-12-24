@@ -38,6 +38,7 @@ A comprehensive web-based dashboard for managing Ansible automation. This projec
 - **Job Execution**: Run playbooks with real-time output streaming via WebSocket
 - **Job Scheduling**: Schedule playbooks using cron expressions
 - **Telegram Notifications**: Get notified on job start, success, or failure via Telegram Bot
+- **Cloudflare Tunnel Controller**: Manage Cloudflare Tunnels and ingress rules to expose local services
 - **User Management**: Role-based access control (Admin, Operator, Viewer)
 - **Audit Logs**: Track all user activities (login, CRUD operations, job runs)
 - **Authentication**: JWT-based authentication with local user database
@@ -377,6 +378,27 @@ ansible-dashboard/
 | GET | `/api/audit-logs/actions` | List actions |
 | GET | `/api/audit-logs/resource-types` | List resource types |
 
+### Cloudflare Tunnels
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/api/cloudflare/status` | Check cloudflared installation |
+| GET | `/api/cloudflare/tunnels` | List tunnels |
+| POST | `/api/cloudflare/tunnels` | Create tunnel (admin) |
+| GET | `/api/cloudflare/tunnels/{id}` | Get tunnel details |
+| DELETE | `/api/cloudflare/tunnels/{id}` | Delete tunnel (admin) |
+| POST | `/api/cloudflare/tunnels/{id}/start` | Start tunnel |
+| POST | `/api/cloudflare/tunnels/{id}/stop` | Stop tunnel |
+| POST | `/api/cloudflare/tunnels/{id}/restart` | Restart tunnel |
+| GET | `/api/cloudflare/tunnels/{id}/ingress` | List ingress rules |
+| POST | `/api/cloudflare/tunnels/{id}/ingress` | Add ingress rule |
+| PUT | `/api/cloudflare/tunnels/{id}/ingress/{rule_id}` | Update ingress rule |
+| DELETE | `/api/cloudflare/tunnels/{id}/ingress/{rule_id}` | Delete ingress rule |
+| GET | `/api/cloudflare/tunnels/{id}/config` | Get config YAML |
+| POST | `/api/cloudflare/tunnels/{id}/config/apply` | Apply config & restart |
+| POST | `/api/cloudflare/tunnels/{id}/sync` | Sync to Cloudflare API |
+| GET | `/api/cloudflare/api-config` | Get API config (admin) |
+| POST | `/api/cloudflare/api-config` | Set API credentials (admin) |
+
 ### WebSocket
 | Endpoint | Description |
 |----------|-------------|
@@ -515,6 +537,7 @@ python3 scripts/benchmark.py
 - [x] Playbook Templates with configurable variables
 - [x] Variables/Secrets Management (Fernet AES-128 encryption)
 - [x] Host Facts Viewer (Ansible setup module)
+- [x] Cloudflare Tunnel Controller (manage tunnels & ingress rules)
 - [ ] API Tokens
 - [ ] Multi-tenancy
 

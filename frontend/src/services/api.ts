@@ -29,6 +29,15 @@ import type {
   VariableScope,
   HostFactsResponse,
   HostFactsStatus,
+  CloudflareTunnel,
+  CloudflareTunnelListItem,
+  IngressRule,
+  TunnelConfig,
+  CloudflareAPIConfig,
+  CloudflaredStatus,
+  ServiceActionResponse,
+  CloudflareSyncResponse,
+  ConfigValidationResponse,
 } from '@/types';
 
 const API_BASE_URL = '/api';
@@ -499,6 +508,123 @@ export const factsApi = {
 
   getFactsStatus: async (inventoryId: number): Promise<HostFactsStatus[]> => {
     const response = await api.get<HostFactsStatus[]>(`/inventories/${inventoryId}/facts/status`);
+    return response.data;
+  },
+};
+
+// Cloudflare Tunnel API
+export const cloudflareApi = {
+  // Status
+  getStatus: async (): Promise<CloudflaredStatus> => {
+    const response = await api.get<CloudflaredStatus>('/cloudflare/status');
+    return response.data;
+  },
+
+  // Tunnels
+  listTunnels: async (): Promise<CloudflareTunnelListItem[]> => {
+    const response = await api.get<CloudflareTunnelListItem[]>('/cloudflare/tunnels');
+    return response.data;
+  },
+
+  getTunnel: async (id: number): Promise<CloudflareTunnel> => {
+    const response = await api.get<CloudflareTunnel>(`/cloudflare/tunnels/${id}`);
+    return response.data;
+  },
+
+  createTunnel: async (data: { name: string }): Promise<CloudflareTunnel> => {
+    const response = await api.post<CloudflareTunnel>('/cloudflare/tunnels', data);
+    return response.data;
+  },
+
+  deleteTunnel: async (id: number, force?: boolean): Promise<void> => {
+    await api.delete(`/cloudflare/tunnels/${id}`, { params: { force } });
+  },
+
+  // Service Control
+  startTunnel: async (id: number): Promise<ServiceActionResponse> => {
+    const response = await api.post<ServiceActionResponse>(`/cloudflare/tunnels/${id}/start`);
+    return response.data;
+  },
+
+  stopTunnel: async (id: number): Promise<ServiceActionResponse> => {
+    const response = await api.post<ServiceActionResponse>(`/cloudflare/tunnels/${id}/stop`);
+    return response.data;
+  },
+
+  restartTunnel: async (id: number): Promise<ServiceActionResponse> => {
+    const response = await api.post<ServiceActionResponse>(`/cloudflare/tunnels/${id}/restart`);
+    return response.data;
+  },
+
+  // Ingress Rules
+  listIngressRules: async (tunnelId: number): Promise<IngressRule[]> => {
+    const response = await api.get<IngressRule[]>(`/cloudflare/tunnels/${tunnelId}/ingress`);
+    return response.data;
+  },
+
+  createIngressRule: async (tunnelId: number, data: {
+    hostname?: string;
+    path?: string;
+    service: string;
+    origin_request?: Record<string, unknown>;
+  }): Promise<IngressRule> => {
+    const response = await api.post<IngressRule>(`/cloudflare/tunnels/${tunnelId}/ingress`, data);
+    return response.data;
+  },
+
+  updateIngressRule: async (tunnelId: number, ruleId: number, data: {
+    hostname?: string;
+    path?: string;
+    service?: string;
+    origin_request?: Record<string, unknown>;
+    priority?: number;
+  }): Promise<IngressRule> => {
+    const response = await api.put<IngressRule>(`/cloudflare/tunnels/${tunnelId}/ingress/${ruleId}`, data);
+    return response.data;
+  },
+
+  deleteIngressRule: async (tunnelId: number, ruleId: number): Promise<void> => {
+    await api.delete(`/cloudflare/tunnels/${tunnelId}/ingress/${ruleId}`);
+  },
+
+  reorderIngressRules: async (tunnelId: number, ruleIds: number[]): Promise<void> => {
+    await api.post(`/cloudflare/tunnels/${tunnelId}/ingress/reorder`, ruleIds);
+  },
+
+  // Config
+  getConfig: async (tunnelId: number): Promise<TunnelConfig> => {
+    const response = await api.get<TunnelConfig>(`/cloudflare/tunnels/${tunnelId}/config`);
+    return response.data;
+  },
+
+  validateConfig: async (tunnelId: number): Promise<ConfigValidationResponse> => {
+    const response = await api.post<ConfigValidationResponse>(`/cloudflare/tunnels/${tunnelId}/config/validate`);
+    return response.data;
+  },
+
+  applyConfig: async (tunnelId: number): Promise<{ message: string }> => {
+    const response = await api.post<{ message: string }>(`/cloudflare/tunnels/${tunnelId}/config/apply`);
+    return response.data;
+  },
+
+  // API Config
+  getAPIConfig: async (): Promise<CloudflareAPIConfig | null> => {
+    const response = await api.get<CloudflareAPIConfig | null>('/cloudflare/api-config');
+    return response.data;
+  },
+
+  setAPIConfig: async (data: {
+    api_token: string;
+    account_id: string;
+    zone_id?: string;
+  }): Promise<CloudflareAPIConfig> => {
+    const response = await api.post<CloudflareAPIConfig>('/cloudflare/api-config', data);
+    return response.data;
+  },
+
+  // Sync
+  syncToCloudflare: async (tunnelId: number): Promise<CloudflareSyncResponse> => {
+    const response = await api.post<CloudflareSyncResponse>(`/cloudflare/tunnels/${tunnelId}/sync`);
     return response.data;
   },
 };

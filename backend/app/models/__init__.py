@@ -12,6 +12,12 @@ from app.models.notification import (
     NotificationStatus,
 )
 from app.models.variable import Variable, VariableScope, VariableType
+from app.models.cloudflare_tunnel import (
+    CloudflareTunnel,
+    IngressRule,
+    CloudflareAPIConfig,
+    TunnelStatus,
+)
 
 __all__ = [
     "User",
@@ -33,4 +39,8 @@ __all__ = [
     "Variable",
     "VariableScope",
     "VariableType",
+    "CloudflareTunnel",
+    "IngressRule",
+    "CloudflareAPIConfig",
+    "TunnelStatus",
 ]
